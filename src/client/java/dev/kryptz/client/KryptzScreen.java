@@ -6,7 +6,10 @@ import dev.kryptz.client.ui.UiTheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 public final class KryptzScreen extends Screen {
     private static final int PANEL_WIDTH = 430;
@@ -113,9 +116,13 @@ public final class KryptzScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            return super.mouseClicked(event, doubleClick);
+        }
 
+        double mouseX = event.x();
+        double mouseY = event.y();
         int x = (width - PANEL_WIDTH) / 2;
         int y = (height - PANEL_HEIGHT) / 2;
         int contentX = x + 146;
@@ -124,7 +131,11 @@ public final class KryptzScreen extends Screen {
         if (mouseX >= contentX + 205 && mouseX <= contentX + 254
                 && mouseY >= cardY + 16 && mouseY <= cardY + 47) {
             placeholder.toggle();
-            toggleAnimation = new Keyframe(placeholder.isEnabled() ? 0.0 : 1.0, placeholder.isEnabled() ? 1.0 : 0.0, 190);
+            toggleAnimation = new Keyframe(
+                    placeholder.isEnabled() ? 0.0 : 1.0,
+                    placeholder.isEnabled() ? 1.0 : 0.0,
+                    190
+            );
             return true;
         }
 
@@ -143,17 +154,17 @@ public final class KryptzScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == 256) {
+    public boolean keyPressed(KeyEvent event) {
+        if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
             closing = true;
             closeStarted = System.nanoTime();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
