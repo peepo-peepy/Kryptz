@@ -1,8 +1,8 @@
 package dev.kryptz.client;
 
-import dev.kryptz.client.module.PlaceholderModule;
 import dev.kryptz.client.ui.Keyframe;
 import dev.kryptz.client.ui.UiTheme;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -15,10 +15,10 @@ public final class KryptzScreen extends Screen {
     private static final int PANEL_WIDTH = 430;
     private static final int PANEL_HEIGHT = 270;
 
-    private final PlaceholderModule placeholder = new PlaceholderModule();
     private UiTheme theme = UiTheme.BLUISH_ORANGE;
-    private Keyframe entrance = new Keyframe(0.0, 1.0, 360);
+    private final Keyframe entrance = new Keyframe(0.0, 1.0, 360);
     private Keyframe toggleAnimation = new Keyframe(0.0, 0.0, 1);
+    private boolean settingsOpen;
     private boolean closing;
     private long closeStarted;
 
@@ -48,10 +48,9 @@ public final class KryptzScreen extends Screen {
 
         g.fill(x, y, x + 5, y + PANEL_HEIGHT, withAlpha(theme.accent, alpha));
         g.fill(x + 5, y + 48, x + PANEL_WIDTH, y + 49, withAlpha(0xFF34465A, alpha));
-
         g.drawString(font, "Kryptz", x + 22, y + 17, withAlpha(theme.text, alpha), false);
         g.drawString(font, "CLIENT INTERFACE  /  1.0.0", x + 22, y + 32, withAlpha(0xFF8295AA, alpha), false);
-        g.drawString(font, "RIGHT SHIFT", x + PANEL_WIDTH - 91, y + 22, withAlpha(0xFF8295AA, alpha), false);
+        g.drawString(font, "RIGHT ALT", x + PANEL_WIDTH - 76, y + 22, withAlpha(0xFF8295AA, alpha), false);
 
         int sideX = x + 15;
         int sideY = y + 63;
@@ -61,47 +60,55 @@ public final class KryptzScreen extends Screen {
             boolean selected = i == 1;
             g.fill(sideX, rowY - 5, sideX + 112, rowY + 22,
                     withAlpha(selected ? theme.surface : theme.background, alpha));
-            if (selected) {
-                g.fill(sideX, rowY - 5, sideX + 3, rowY + 22, withAlpha(theme.accent, alpha));
-            }
+            if (selected) g.fill(sideX, rowY - 5, sideX + 3, rowY + 22, withAlpha(theme.accent, alpha));
             g.drawString(font, sections[i], sideX + 12, rowY + 4,
                     withAlpha(selected ? theme.accentBright : 0xFF91A1B4, alpha), false);
         }
 
         int contentX = x + 146;
         int contentY = y + 64;
-        g.drawString(font, "Modules", contentX, contentY, withAlpha(theme.text, alpha), false);
-        g.drawString(font, "A clean workspace for your client modules.", contentX, contentY + 15,
-                withAlpha(0xFF8295AA, alpha), false);
+        g.drawString(font, settingsOpen ? "Highlighter settings" : "Modules",
+                contentX, contentY, withAlpha(theme.text, alpha), false);
 
-        int cardY = contentY + 42;
-        roundedPanel(g, contentX, cardY, 264, 67, theme.panel, alpha);
-        g.drawString(font, "Placeholder", contentX + 13, cardY + 13, withAlpha(theme.text, alpha), false);
-        g.drawString(font, "Example module / no gameplay effect", contentX + 13, cardY + 31,
-                withAlpha(0xFF8295AA, alpha), false);
+        if (!settingsOpen) {
+            g.drawString(font, "Client-side utilities and quality-of-life modules.",
+                    contentX, contentY + 15, withAlpha(0xFF8295AA, alpha), false);
+            int cardY = contentY + 42;
+            roundedPanel(g, contentX, cardY, 264, 67, theme.panel, alpha);
+            g.drawString(font, "Highlighter", contentX + 13, cardY + 13, withAlpha(theme.text, alpha), false);
+            g.drawString(font, "Highlight loaded player entities", contentX + 13, cardY + 31,
+                    withAlpha(0xFF8295AA, alpha), false);
+            drawToggle(g, contentX + 211, cardY + 22, KryptzClient.HIGHLIGHTER.isEnabled(), alpha);
+            g.drawString(font, "SETTINGS  >", contentX + 13, cardY + 82,
+                    withAlpha(theme.accentBright, alpha), false);
 
-        double visual = toggleAnimation.value();
-        int toggleX = contentX + 211;
-        int toggleY = cardY + 22;
-        int track = placeholder.isEnabled() ? theme.accent : 0xFF465160;
-        g.fill(toggleX, toggleY, toggleX + 38, toggleY + 20, withAlpha(track, alpha));
-        g.fill(toggleX + 2 + (int) (visual * 18), toggleY + 2,
-                toggleX + 18 + (int) (visual * 18), toggleY + 18, withAlpha(0xFFFFFFFF, alpha));
-
-        int graphY = cardY + 83;
-        roundedPanel(g, contentX, graphY, 264, 77, theme.panel, alpha);
-        g.drawString(font, "Animation curve", contentX + 13, graphY + 9, withAlpha(theme.text, alpha), false);
-        int gx = contentX + 14;
-        int gy = graphY + 58;
-        int[] points = {0, 27, 38, 43, 49, 57, 66, 76, 89, 105, 125, 146, 166, 184, 199, 210, 222, 234};
-        for (int i = 0; i < points.length - 1; i++) {
-            int px1 = gx + i * 13;
-            int px2 = gx + (i + 1) * 13;
-            int py1 = gy - points[i] / 5;
-            int py2 = gy - points[i + 1] / 5;
-            line(g, px1, py1, px2, py2, withAlpha(theme.accentBright, alpha));
+            roundedPanel(g, contentX, cardY + 105, 264, 48, theme.panel, alpha);
+            g.drawString(font, "More modules", contentX + 13, cardY + 116, withAlpha(theme.text, alpha), false);
+            g.drawString(font, "Your utility modules can be added here.", contentX + 13, cardY + 133,
+                    withAlpha(0xFF8295AA, alpha), false);
+        } else {
+            g.drawString(font, "Choose the outline color used for player entities.",
+                    contentX, contentY + 17, withAlpha(0xFF8295AA, alpha), false);
+            roundedPanel(g, contentX, contentY + 43, 264, 100, theme.panel, alpha);
+            g.drawString(font, "Highlight color", contentX + 13, contentY + 56, withAlpha(theme.text, alpha), false);
+            ChatFormatting[] colors = {
+                    ChatFormatting.AQUA, ChatFormatting.LIGHT_PURPLE, ChatFormatting.GOLD,
+                    ChatFormatting.GREEN, ChatFormatting.WHITE
+            };
+            int[] swatches = {0xFF55FFFF, 0xFFFF55FF, 0xFFFFAA00, 0xFF55FF55, 0xFFFFFFFF};
+            for (int i = 0; i < swatches.length; i++) {
+                int sx = contentX + 14 + i * 38;
+                g.fill(sx, contentY + 83, sx + 25, contentY + 108, withAlpha(swatches[i], alpha));
+                if (KryptzClient.HIGHLIGHTER.getColor() == colors[i]) {
+                    g.fill(sx - 2, contentY + 80, sx + 27, contentY + 82, withAlpha(theme.accentBright, alpha));
+                    g.fill(sx - 2, contentY + 109, sx + 27, contentY + 111, withAlpha(theme.accentBright, alpha));
+                }
+            }
+            g.drawString(font, "Click a swatch to cycle to the next color.",
+                    contentX + 13, contentY + 122, withAlpha(0xFF8295AA, alpha), false);
+            g.drawString(font, "<  BACK TO MODULES", contentX, contentY + 160,
+                    withAlpha(theme.accentBright, alpha), false);
         }
-        g.fill(gx, graphY + 27, gx + 236, graphY + 28, withAlpha(0xFF394656, alpha));
 
         int footerY = y + PANEL_HEIGHT - 28;
         g.fill(x + 1, footerY, x + PANEL_WIDTH - 1, footerY + 1, withAlpha(0xFF34465A, alpha));
@@ -111,48 +118,64 @@ public final class KryptzScreen extends Screen {
         drawSwatch(g, x + 115, footerY + 7, 13, 13, 0xFF9AA2AE, alpha);
         g.drawString(font, theme.name().replace('_', ' '), x + 139, footerY + 10,
                 withAlpha(theme.text, alpha), false);
-        g.drawString(font, "ESC  CLOSE", x + PANEL_WIDTH - 91, footerY + 10,
+        g.drawString(font, "ESC  CLOSE", x + PANEL_WIDTH - 78, footerY + 10,
                 withAlpha(0xFF8295AA, alpha), false);
+    }
+
+    private void drawToggle(GuiGraphics g, int x, int y, boolean enabled, int alpha) {
+        double visual = toggleAnimation.value();
+        int track = enabled ? theme.accent : 0xFF465160;
+        g.fill(x, y, x + 38, y + 20, withAlpha(track, alpha));
+        int knob = enabled ? x + 20 : x + 2;
+        g.fill(knob, y + 2, knob + 16, y + 18, withAlpha(0xFFFFFFFF, alpha));
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            return super.mouseClicked(event, doubleClick);
-        }
+        if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return super.mouseClicked(event, doubleClick);
 
         double mouseX = event.x();
         double mouseY = event.y();
         int x = (width - PANEL_WIDTH) / 2;
         int y = (height - PANEL_HEIGHT) / 2;
         int contentX = x + 146;
-        int cardY = y + 64 + 42;
+        int contentY = y + 64;
+        int cardY = contentY + 42;
 
-        if (mouseX >= contentX + 205 && mouseX <= contentX + 254
-                && mouseY >= cardY + 16 && mouseY <= cardY + 47) {
-            placeholder.toggle();
-            toggleAnimation = new Keyframe(
-                    placeholder.isEnabled() ? 0.0 : 1.0,
-                    placeholder.isEnabled() ? 1.0 : 0.0,
-                    190
-            );
-            return true;
+        if (!settingsOpen) {
+            if (mouseX >= contentX + 205 && mouseX <= contentX + 258
+                    && mouseY >= cardY + 16 && mouseY <= cardY + 48) {
+                KryptzClient.HIGHLIGHTER.toggle();
+                toggleAnimation = new Keyframe(0.0, 1.0, 190);
+                return true;
+            }
+            if (mouseX >= contentX && mouseX <= contentX + 150
+                    && mouseY >= cardY + 72 && mouseY <= cardY + 101) {
+                settingsOpen = true;
+                return true;
+            }
+        } else {
+            if (mouseY >= contentY + 77 && mouseY <= contentY + 113
+                    && mouseX >= contentX + 10 && mouseX <= contentX + 210) {
+                int index = Math.max(0, Math.min(4, (int) ((mouseX - (contentX + 14)) / 38)));
+                while (KryptzClient.HIGHLIGHTER.getColorIndex() != index) {
+                    KryptzClient.HIGHLIGHTER.cycleColor();
+                }
+                return true;
+            }
+            if (mouseY >= contentY + 148 && mouseY <= contentY + 180
+                    && mouseX >= contentX && mouseX <= contentX + 180) {
+                settingsOpen = false;
+                return true;
+            }
         }
 
         int footerY = y + PANEL_HEIGHT - 28;
         if (mouseY >= footerY && mouseY <= footerY + 25) {
-            if (mouseX >= x + 70 && mouseX < x + 90) {
-                theme = UiTheme.BLUISH_ORANGE;
-                return true;
-            }
-            if (mouseX >= x + 90 && mouseX < x + 110) {
-                theme = UiTheme.FOREST_GREEN;
-                return true;
-            }
-            if (mouseX >= x + 110 && mouseX <= x + 135) {
-                theme = UiTheme.GRAPHITE;
-                return true;
-            }
+            if (mouseX >= x + 70 && mouseX < x + 90) theme = UiTheme.BLUISH_ORANGE;
+            if (mouseX >= x + 90 && mouseX < x + 110) theme = UiTheme.FOREST_GREEN;
+            if (mouseX >= x + 110 && mouseX <= x + 135) theme = UiTheme.GRAPHITE;
+            return true;
         }
         return super.mouseClicked(event, doubleClick);
     }
@@ -160,8 +183,12 @@ public final class KryptzScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
-            closing = true;
-            closeStarted = System.nanoTime();
+            if (settingsOpen) {
+                settingsOpen = false;
+            } else {
+                closing = true;
+                closeStarted = System.nanoTime();
+            }
             return true;
         }
         return super.keyPressed(event);
@@ -186,16 +213,6 @@ public final class KryptzScreen extends Screen {
 
     private static void drawSwatch(GuiGraphics g, int x, int y, int w, int h, int color, int alpha) {
         g.fill(x, y, x + w, y + h, withAlpha(color, alpha));
-    }
-
-    private static void line(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
-        int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
-        for (int i = 0; i <= steps; i++) {
-            double t = steps == 0 ? 0.0 : (double) i / steps;
-            int px = (int) Math.round(x1 + (x2 - x1) * t);
-            int py = (int) Math.round(y1 + (y2 - y1) * t);
-            g.fill(px, py, px + 2, py + 2, color);
-        }
     }
 
     private static int withAlpha(int color, int alpha) {
