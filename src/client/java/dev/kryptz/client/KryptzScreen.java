@@ -77,9 +77,7 @@ public final class KryptzScreen extends Screen {
         g.drawString(font, "Example module / no gameplay effect", contentX + 13, cardY + 31,
                 withAlpha(0xFF8295AA, alpha), false);
 
-        double toggleProgress = toggleAnimation.value();
-        double knob = placeholder.isEnabled() ? 1.0 : 0.0;
-        double visual = placeholder.isEnabled() ? toggleProgress : 1.0 - toggleProgress;
+        double visual = toggleAnimation.value();
         int toggleX = contentX + 211;
         int toggleY = cardY + 22;
         int track = placeholder.isEnabled() ? theme.accent : 0xFF465160;
@@ -126,14 +124,22 @@ public final class KryptzScreen extends Screen {
         if (mouseX >= contentX + 205 && mouseX <= contentX + 254
                 && mouseY >= cardY + 16 && mouseY <= cardY + 47) {
             placeholder.toggle();
-            toggleAnimation = new Keyframe(0.0, 1.0, 190);
+            toggleAnimation = new Keyframe(placeholder.isEnabled() ? 0.0 : 1.0, placeholder.isEnabled() ? 1.0 : 0.0, 190);
             return true;
         }
 
         int footerY = y + PANEL_HEIGHT - 28;
         if (mouseY >= footerY && mouseY <= footerY + 25) {
-            if (mouseX >= x + 70 && mouseX <= x + 135) {
-                theme = theme.next();
+            if (mouseX >= x + 70 && mouseX < x + 90) {
+                theme = UiTheme.BLUISH_ORANGE;
+                return true;
+            }
+            if (mouseX >= x + 90 && mouseX < x + 110) {
+                theme = UiTheme.FOREST_GREEN;
+                return true;
+            }
+            if (mouseX >= x + 110 && mouseX <= x + 135) {
+                theme = UiTheme.GRAPHITE;
                 return true;
             }
         }
